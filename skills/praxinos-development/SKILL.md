@@ -68,6 +68,7 @@ Add or update an automated integration test for each behavior changed by the cod
 - Use the project's established test framework; otherwise choose an appropriate UE Automation, Functional, or feature test.
 - Make the test discoverable and independent of prior Editor or game state, and clean up resources it creates.
 - A test that only duplicates a helper's implementation does not satisfy this requirement.
+- Write and review the tests with the `automation-test-quality` skill.
 - For a purely mechanical change with no behavior to test, say why an integration test cannot meaningfully be added.
 
 ### 3. Compile

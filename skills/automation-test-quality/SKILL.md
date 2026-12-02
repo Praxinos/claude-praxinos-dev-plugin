@@ -1,0 +1,91 @@
+---
+name: "automation-test-quality"
+description: Apply when writing, reviewing, auditing, or deleting Unreal Engine automation tests (`*Tests.cpp`, `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, `BEGIN_DEFINE_SPEC`, `Private/Tests/`). Keep only tests whose assertions catch a real regression, one behavior per test, with an independent oracle and isolated global state.
+---
+
+# Automation Test Quality Skill
+
+Apply these rules to every UE automation test you add, change, review, or remove. A test earns its place by failing on a regression that matters. A test that only restates the code, passes trivially, or hides a skip has a cost and gives no protection, so delete it or rewrite it.
+
+The examples come from the Odyssey plugin. They illustrate rules that apply to any Praxinos module.
+
+## Rules
+
+### 1. Every assertion names the code change that makes it fail
+
+- Before keeping an assertion, name the change to the code under test that would make it fail.
+- If no such change exists, or only a harmless refactor would, delete the assertion.
+- Typical useless assertions:
+  - a value compared with the value it was built from;
+  - several getters over the same function asserted to agree;
+  - a `TMap` `Add` followed by a `Find` of the same key.
+
+### 2. One behavior per test
+
+- Name each test `Module.Feature.Behavior`.
+- An "and" in the name, or an unrelated scenario appended at the end, means a separate test.
+- Shared setup goes in a helper, not in a chained scenario.
+
+### 3. Do not restate declarations
+
+- `UPROPERTY` specifiers, `RF_` flags, outers, owning packages, superclasses, and declaring classes are already written in the code. Asserting them repeats the declaration.
+- Test their observable effect instead: the property is not saved, the object is not captured by undo.
+- Exception: CoreRedirects and module type (`PKG_EditorOnly`). These guard back-compatibility and cooking, so assert them.
+
+### 4. Use an independent oracle and compare the whole image
+
+- Expected values are literals or an independent formula. They are never computed by the code under test.
+- No `> 0`, no wide range: assert the exact expected value.
+- Do not sample a single pixel when a full-image comparison is possible.
+
+### 5. Test observable behavior, not private storage
+
+- Do not reflect into private fields (`FindFProperty("Tiles")`) or count `Modify()` calls. Exception: a legacy property with no other access.
+- Derive sizes from the code's constants (`GetTileSize()`), not from hard-coded copies.
+- Never assert exact results of private tuning constants. For example, do not assert "exactly two composes" because `MaxTilesPerCompose` currently yields two.
+
+### 6. Test at the lowest level that owns the logic
+
+- Before adding a test, search for an existing test of the same behavior.
+- Test the logic in the lowest component that owns it. Higher levels test only the wiring between components.
+
+### 7. A skipped test says so
+
+- A missing precondition must not return `true` with a warning that reads as a pass.
+- When the precondition is expected to hold, fail with `AddError`.
+- When it legitimately may not hold, make the skip unmistakable: `AddWarning` with a message prefixed `SKIPPED:` that says what is missing.
+
+### 8. No wall-clock assertions
+
+- Do not assert on elapsed time.
+- To prove an operation does not block, hold it behind a gate and assert `IsReady() == false` before releasing the gate.
+
+### 9. No benchmarks in functional tests
+
+- Remove a measurement that nothing asserts.
+- Move a measurement worth keeping to a dedicated stress or performance test.
+
+### 10. Isolate global state
+
+- Prefer injection or `TGuardValue` over mutating CDOs, the live session cache file, or `GEditor->Trans`.
+- Take a baseline in the test and assert deltas from it. Never assert absolute counts on a global singleton.
+
+### 11. A transitional test says when it dies
+
+- A test that guards a temporary state names the change that removes it, for example `// Remove with FOdysseyRasterBlockEdit`.
+
+### 12. Shared fixtures live in one header per module
+
+- Put the module's shared fixtures in `Private/Tests/<Module>TestUtils.h`, plus a `.cpp` if needed.
+- Do not copy-paste helpers between test files, and do not re-declare prototypes from another test `.cpp`.
+
+### 13. Assert each condition separately
+
+- `TestFalse(A && B)` passes when `A` never becomes true.
+- Write one assertion per condition: `TestFalse(A)` and `TestFalse(B)`, or whatever each condition requires.
+
+## References
+
+- [Epic's Automation Test Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)
+- [Automation Spec](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-spec-in-unreal-engine)
+- [Running automation tests](https://dev.epicgames.com/documentation/unreal-engine/run-automation-tests-in-unreal-engine)
