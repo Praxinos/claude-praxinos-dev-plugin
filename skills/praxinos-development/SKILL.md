@@ -11,6 +11,7 @@ Apply this workflow to UE5 code edits, including C++, C# build tooling, and code
 
 - Use the project's UE version and existing conventions, without unrelated formatting changes.
 - Preserve the line-ending format (LF or CRLF) required by the repository's Git configuration when editing files.
+- Show the user diagrams that illustrate the behavior you create, modify, or plan.
 
 ## Coding rules
 
