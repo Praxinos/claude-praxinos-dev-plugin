@@ -6,7 +6,9 @@ A Claude Code plugin containing all shared Praxinos skills for development.
 
 | Skill | When it applies |
 | --- | --- |
-| `praxinos-development` | Creating or editing UE5 project, plugin, or engine code: Epic coding standard, line endings, no-log compilation, member and include ordering, integration tests, compilation. |
+| `change-workflow` | Planning a UE code change and writing its final report: module inspection, Mermaid diagrams of the behavior, planned integration tests, report contents. |
+| `cpp-style` | Writing or editing Unreal C++: no `auto`, repeated evaluations stored once, member and include order, Doxygen syntax and location. |
+| `build-and-test` | After editing UE C++ or when asked to compile or test: no-log build, rebuild with log on failure, running automation tests, recording blockers. |
 | `automation-test-quality` | Writing, reviewing, or deleting UE automation tests (`*Tests.cpp`): one behavior per test, assertions that catch a real regression, independent oracles, explicit skips, isolated global state. |
 
 ## Install
@@ -18,13 +20,15 @@ In Claude Code:
 /plugin install praxinos-dev@praxinos
 ```
 
-The skills are then available as `praxinos-dev:praxinos-development` and `praxinos-dev:automation-test-quality`.
+The skills are then available as `praxinos-dev:change-workflow`, `praxinos-dev:cpp-style`, `praxinos-dev:build-and-test` and `praxinos-dev:automation-test-quality`.
+
+A `SessionStart` hook (`hooks/session-context.md`) also gives every session the rules that must apply before any skill loads, such as the diagram rule, and says when to load each skill.
 
 To pick up new versions: `/plugin marketplace update praxinos`.
 
 ## Companion plugins
 
-Epic plugins that complement `praxinos-dev`. The code-style plugins also enforce rules that `praxinos-development` relies on (Epic coding standard details, hoisted container types, doc comments on every declaration).
+Epic plugins that complement `praxinos-dev`. The code-style plugins also enforce rules that `cpp-style` relies on (Epic coding standard details, hoisted container types, doc comments on every declaration).
 
 ### Code style
 

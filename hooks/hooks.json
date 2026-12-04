@@ -1,0 +1,15 @@
+{
+  "description": "Gives every session the Praxinos rules that apply before any skill loads.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/session-context.md\""
+          }
+        ]
+      }
+    ]
+  }
+}
