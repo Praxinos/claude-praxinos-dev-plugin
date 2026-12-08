@@ -21,6 +21,7 @@ Write a ticket for the feature in `$ARGUMENTS`. When it is empty, use the featur
 - Be concise.
 - Write the body in French. Write option and UI names in English, exactly as the editor shows them (for example "Closing", "Line", "Filled", "Smoothing").
 - Use Mermaid for diagrams: GitHub renders it.
+- Keep diagrams short in height: lay flowcharts out left to right (`flowchart LR`, not `flowchart TD`).
 
 ## File 1: concise ticket
 
@@ -43,7 +44,7 @@ Ajouter <comportement demandé>.
 <croquis ASCII : actuel / demandé>
 
 ```mermaid
-flowchart TD
+flowchart LR
     A[<action utilisateur>] --> B{<option>}
     B -- <valeur 1> --> C[<résultat>]
     B -- <valeur 2> --> D[<résultat>]
