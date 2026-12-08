@@ -13,8 +13,8 @@ Write a ticket for the feature in `$ARGUMENTS`. When it is empty, use the featur
 
 1. Gather the need from the arguments and the conversation. Inspect the code the feature touches, so the technical file names real classes, functions, and files.
 2. List the open decisions (behavior choices, defaults, scope). Never write an open decision into a ticket: ask the user, in one batch of questions, then write the answers in.
-3. Write the two files described below. Save them in the scratchpad directory, or where the user asks, named `ticket-<feature-slug>.md` and `ticket-<feature-slug>-technique.md`.
-4. Give the user both paths.
+3. Write the two files described below. Save them in the scratchpad directory, or where the user asks, named `ticket-<feature-slug>.md` and `ticket-<feature-slug>-technique.md`, with any SVG next to them as `ticket-<feature-slug>-<what>.svg`.
+4. Give the user every path. When there is an SVG, tell the user to drag it into the GitHub issue and replace its relative link with the link GitHub inserts.
 
 ## Rules for both files
 
@@ -22,13 +22,14 @@ Write a ticket for the feature in `$ARGUMENTS`. When it is empty, use the featur
 - Write the body in French. Write option and UI names in English, exactly as the editor shows them (for example "Closing", "Line", "Filled", "Smoothing").
 - Use Mermaid for diagrams: GitHub renders it.
 - Keep diagrams short in height: lay flowcharts out left to right (`flowchart LR`, not `flowchart TD`).
+- Draw any diagram Mermaid cannot express (a shape, a geometric construction, a UI layout) as an SVG file, and link it with `![<description>](<file>.svg)`.
 
 ## File 1: concise ticket
 
 Sections, in this order:
 
 1. `## Description`: the current behavior and its problem, then the requested behavior, in a few sentences.
-2. `## Visuels`: diagrams of the behavior. An ASCII sketch comparing the current and the requested result, and a Mermaid flowchart of the user-visible logic.
+2. `## Visuels`: diagrams of the behavior. An SVG sketch comparing the current and the requested result, and a Mermaid flowchart of the user-visible logic.
 3. `## Tâches`: each task is one line with a checkbox and has checkbox sub-tasks. Tasks describe user-visible behavior, never architecture or class names, unless the ticket is explicitly an architectural refactor.
 
 No Tests section, no "Hors périmètre" section, and no technical recommendations.
@@ -41,7 +42,7 @@ Ajouter <comportement demandé>.
 
 ## Visuels
 
-<croquis ASCII : actuel / demandé>
+![<actuel / demandé>](ticket-<feature-slug>-<what>.svg)
 
 ```mermaid
 flowchart LR

@@ -41,4 +41,5 @@ In the final report, state:
 - Put the diagram in the reply to the user, as a `mermaid` code block.
 - Choose the type for what changes: sequence diagram for call flows, class diagram for ownership and structure, flowchart for state or decisions.
 - Show only the classes and calls the change touches, plus the callers that make them understandable.
+- Draw any diagram Mermaid cannot express (a shape, a geometric construction, a UI layout) as an SVG file, and give the user its path.
 - A purely mechanical change with no behavior says so instead of drawing a diagram.
