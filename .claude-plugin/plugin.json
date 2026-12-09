@@ -1,6 +1,6 @@
 {
   "name": "praxinos-dev",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Shared Claude skills for all Praxinos developers: the UE5 development workflow and automation test quality rules.",
   "author": {
     "name": "Praxinos"

@@ -31,8 +31,12 @@ Sections, in this order:
 1. `## Description`: the current behavior and its problem, then the requested behavior, in a few sentences.
 2. `## Visuels`: diagrams of the behavior. An SVG sketch comparing the current and the requested result, and a Mermaid flowchart of the user-visible logic.
 3. `## Tâches`: each task is one line with a checkbox and has checkbox sub-tasks. Tasks describe user-visible behavior, never architecture or class names, unless the ticket is explicitly an architectural refactor.
+   - Group tasks by the UI element the user works with (a button, a context menu, a settings page), with that element's entries as sub-tasks. When an element changes kind, say so in its task, for example "Le bouton "+" ouvre un menu déroulant".
+   - Name things by what the user sees in the editor ("présente dans le Color Selector"), not by internal concepts ("présente dans le document").
+   - When several cases share a condition, make the condition a parent task and nest the variants under it instead of repeating it on each line.
+   - Leave a blank line between top-level tasks.
 
-No Tests section, no "Hors périmètre" section, and no technical recommendations.
+No Tests section, no "Hors périmètre" section, and no technical recommendations. A bug found only by reading the code and never reproduced does not belong here: put it in the technical file or in a ticket of its own.
 
 ~~~~markdown
 ## Description
@@ -53,9 +57,15 @@ flowchart LR
 
 ## Tâches
 
+- [ ] <élément d'interface> <ce qui change>
+  - [ ] « <entrée> » <comportement visible>
+  - [ ] « <entrée> » <comportement visible>
+
 - [ ] <comportement visible>
-  - [ ] <cas ou variante>
-  - [ ] <cas ou variante>
+  - [ ] <cas>
+  - [ ] <condition commune>
+    - [ ] <variante 1> : <résultat>
+    - [ ] <variante 2> : <résultat>
 ~~~~
 
 ## File 2: technical details
