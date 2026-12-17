@@ -1,6 +1,6 @@
 ---
 name: "automation-test-quality"
-description: Apply when writing, reviewing, auditing, or deleting Unreal Engine automation tests (`*Tests.cpp`, `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, `BEGIN_DEFINE_SPEC`, `Private/Tests/`). Keep only tests whose assertions catch a real regression, one behavior per test, with an independent oracle and isolated global state.
+description: Apply when writing, reviewing, auditing, or deleting Unreal Engine automation tests (`*_Tests.cpp`, `*Tests.cpp`, `IMPLEMENT_SIMPLE_AUTOMATION_TEST`, `BEGIN_DEFINE_SPEC`, `Private/Tests/`), or production functions used only by tests. Sets the test kinds (Core first, then Undo, Assets, Slate), their folders and file names. Keep only tests whose assertions catch a real regression, one behavior per test, with an independent oracle and isolated global state.
 ---
 
 # Automation Test Quality Skill
@@ -8,6 +8,51 @@ description: Apply when writing, reviewing, auditing, or deleting Unreal Engine 
 Apply these rules to every UE automation test you add, change, review, or remove. A test earns its place by failing on a regression that matters. A test that only restates the code, passes trivially, or hides a skip has a cost and gives no protection, so delete it or rewrite it.
 
 The examples come from the Odyssey plugin. They illustrate rules that apply to any Praxinos module.
+
+## Test kinds and file layout
+
+Each test belongs to one kind. The kind sets its folder under the module's `Private/Tests/` and its file name. `{Module}` is the module name, `{Category}` the group of behaviors the file tests.
+
+| Kind | What the tests need | Folder | File name |
+| --- | --- | --- | --- |
+| Core | Only the base features: no undo, no asset on disk, no UI driving | `Tests/Core` | `{Module}Core_{Category}_Tests.cpp` |
+| Undo | Undo, redo or transactions | `Tests/Undo` | `{Module}Undo_{Category}_Tests.cpp` |
+| Assets | Real assets created on disk | `Tests/Assets` | `{Module}Assets_{Category}_Tests.cpp` |
+| Slate | Real control of the interface through Slate | `Tests/Slate` | `{Module}Slate_{Category}_Tests.cpp` |
+
+Every test file name ends with `_Tests.cpp`.
+
+For example, in the `InteractiveStoryboardBoardEditor` module: `Private/Tests/Core/InteractiveStoryboardBoardEditorCore_Navigation_Tests.cpp` and `Private/Tests/Undo/InteractiveStoryboardBoardEditorUndo_Navigation_Tests.cpp`.
+
+### Core first
+
+- When a behavior can be tested in several equivalent ways (Core, Undo, Assets, Slate...), write the Core test.
+- Add an Undo, Assets, or Slate test only when it is really needed and brings something a Core test cannot.
+- Core tests open no transaction. They create no asset on disk.
+
+### Assets tests
+
+- Create the assets in a sandbox folder of the module: `Saved/Automation/Tmp/{Module}Tests`, through a sandbox helper such as `FTestAssetSandbox`.
+- Empty the folder at the start and at the end of each test, so that leftovers of a crashed run do no harm.
+- Each module keeps its own asset fixtures in its TestUtils header (in the Interactive Storyboard modules: `FTestBoardAssets`, `FTestAssets`). Reuse them within the module instead of writing new ones in each test file.
+- All test code stays in the `Tests` folders: no module is created only to share test code. A module that needs the sandbox helper gets its own copy in its `Tests` folder, adapted to its folder name.
+
+### Production functions used only by tests
+
+A public function of the production code that only the automation tests call:
+
+- goes in a separate `public:` section, after the other public functions, between `//~ Begin Access for the automation tests only: nothing else must call these functions` and `//~ End Access for the automation tests only`;
+- says "For the automation tests only" in its doc comment.
+
+```cpp
+public:
+    //~ Begin Access for the automation tests only: nothing else must call these functions
+
+    /** Return the graph of the focused board. For the automation tests only. */
+    UEdGraph* GetFocusedGraph() const;
+
+    //~ End Access for the automation tests only
+```
 
 ## Rules
 
