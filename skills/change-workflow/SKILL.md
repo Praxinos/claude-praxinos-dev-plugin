@@ -32,8 +32,8 @@ In the final report, state:
 
 - The code and test changed.
 - A Mermaid diagram of the behavior after the change.
-- The build target and result.
-- The integration test name and result.
+- The build target and result. When the change touches runtime code, the game target and its result as well.
+- The integration test name and result. For a runtime test, the result of its run in the cooked client.
 - The review of the automation tests added or changed: the findings applied, and those left with the reason.
 - Remaining failures or blockers, precisely.
 

@@ -24,6 +24,15 @@ Every test file name ends with `_Tests.cpp`.
 
 For example, in the `InteractiveStoryboardBoardEditor` module: `Private/Tests/Core/InteractiveStoryboardBoardEditorCore_Navigation_Tests.cpp` and `Private/Tests/Undo/InteractiveStoryboardBoardEditorUndo_Navigation_Tests.cpp`.
 
+### Runtime tests
+
+A test of behavior that exists only in the packaged game (cooked data, code under `#if !WITH_EDITOR`) is a runtime test.
+
+- Guard its file with `#if WITH_DEV_AUTOMATION_TESTS && !WITH_EDITOR` and flag the test `EAutomationTestFlags::ClientContext`.
+- Write a runtime test only for what the Editor cannot show. When the same behavior exists in the Editor, write the Core test.
+- A fixture it loads is written by an Editor test of the kind Assets. Its skip message (rule 7) names that test and the arguments to give it.
+- The Editor neither compiles nor runs it: build the game target and run it in a cooked client, as the `build-and-test` skill says.
+
 ### Core first
 
 - When a behavior can be tested in several equivalent ways (Core, Undo, Assets, Slate...), write the Core test.
