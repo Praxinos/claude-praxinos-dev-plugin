@@ -1,5 +1,5 @@
 {
-  "description": "Gives every session the Praxinos rules that apply before any skill loads.",
+  "description": "Gives every session the Praxinos rules that apply before any skill loads, and checks the automation test rules a script can decide.",
   "hooks": {
     "SessionStart": [
       {
@@ -7,6 +7,37 @@
           {
             "type": "command",
             "command": "cat \"${CLAUDE_PLUGIN_ROOT}/hooks/session-context.md\""
+          },
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "PY=$(command -v python || command -v python3 || command -v py) || exit 0; \"$PY\" \"${CLAUDE_PLUGIN_ROOT}/scripts/check_automation_tests.py\" --hook session-start",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "PY=$(command -v python || command -v python3 || command -v py) || exit 0; \"$PY\" \"${CLAUDE_PLUGIN_ROOT}/scripts/check_automation_tests.py\" --hook post-edit",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "PY=$(command -v python || command -v python3 || command -v py) || exit 0; \"$PY\" \"${CLAUDE_PLUGIN_ROOT}/scripts/check_automation_tests.py\" --hook stop",
+            "timeout": 60
           }
         ]
       }

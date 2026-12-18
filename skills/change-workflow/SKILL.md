@@ -34,6 +34,7 @@ In the final report, state:
 - A Mermaid diagram of the behavior after the change.
 - The build target and result.
 - The integration test name and result.
+- The review of the automation tests added or changed: the findings applied, and those left with the reason.
 - Remaining failures or blockers, precisely.
 
 ## Diagrams

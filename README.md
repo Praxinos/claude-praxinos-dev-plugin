@@ -25,6 +25,29 @@ The skills are then available as `praxinos-dev:change-workflow`, `praxinos-dev:c
 
 A `SessionStart` hook (`hooks/session-context.md`) also gives every session the rules that must apply before any skill loads, such as the diagram rule, and says when to load each skill.
 
+## Automation test checks
+
+The rules of `automation-test-quality` are backed by two checks.
+
+| Check | What it covers | When it runs |
+| --- | --- | --- |
+| `scripts/check_automation_tests.py` | What a script can decide: folder and name of the test files, no transaction in a Core test, no asset on disk outside an Assets test, the sandbox, the `ClientContext` flag of a runtime test, the section of the production functions used only by tests. | Through the hooks of the plugin: after each `Write` or `Edit` (violations of the file), and each time Claude finishes a reply (violations of the files changed since the previous reply). By hand or in a pre-commit hook: see below. |
+| `automation-test-reviewer` agent | The rules that need judgment: does each assertion catch a regression, one behavior per test, independent oracle, isolated global state. Read-only. | Claude dispatches it on the tests it added or changed in substance, before it reports the work as done. When test files changed, a `Stop` hook reminds it once. |
+
+The script needs Python 3.8 or later on the `PATH` (`python`, `python3` or `py`). Without it the hooks do nothing.
+
+Run it from the project repository, with the full path of the script:
+
+```
+python <plugin folder>/scripts/check_automation_tests.py Source                    # a folder or files
+python <plugin folder>/scripts/check_automation_tests.py --changed                 # the files that differ from HEAD
+python <plugin folder>/scripts/check_automation_tests.py --staged                  # in a git pre-commit hook
+```
+
+An installed plugin is under `~/.claude/plugins/cache/praxinos/praxinos-dev/<version>/`, a path that changes with each version: for a pre-commit hook, copy the script into the project or point to a clone. `--staged` reads the staged files as they are in the working tree.
+
+It exits with 1 when it finds a violation.
+
 To pick up new versions: `/plugin marketplace update praxinos`.
 
 ## Companion plugins

@@ -129,6 +129,40 @@ public:
 - `TestFalse(A && B)` passes when `A` never becomes true.
 - Write one assertion per condition: `TestFalse(A)` and `TestFalse(B)`, or whatever each condition requires.
 
+## Checks
+
+Two checks back these rules. Apply the rules while you write: the checks come after.
+
+### The checker script
+
+`scripts/check_automation_tests.py`, in the plugin folder, reports as violations what a script can decide:
+
+- the folder and the name of each test file;
+- no transaction in a Core test, no asset on disk outside an Assets test, the sandbox in an Assets test. The helpers of the module's test headers that save assets or open transactions count;
+- the `ClientContext` flag of a runtime test;
+- the section of the production functions used only by tests: both markers, its own `public:` line, the sentence above each declaration, nothing declared after it.
+
+It decides nothing about Core first or rules 1 to 13: the review covers them.
+
+- The plugin runs it automatically:
+  - after each `Write` or `Edit` of a source file: the violations of that file;
+  - each time you finish a reply: the violations of the files changed since the previous reply.
+- A file changed by a shell command or a script is seen only when you finish the reply. After you move or rewrite test files that way, run the checker yourself, from the repository: `python "<checker path>" --changed`. The session start message gives the checker path.
+- Fix each violation. Leave one only when the fix is outside your task; tell the user which one and why.
+
+### The review
+
+The rules that need judgment (the kind of a test, Core first, rules 1 to 13) are reviewed by an agent that did not write the test.
+
+- Dispatch the `praxinos-dev:automation-test-reviewer` agent on the tests you added or changed in substance, once they compile and pass, before you report the work as done or commit it.
+- Give it the tests (file and test name) and the checker path, not whole files and not your conclusions.
+- A test that was only moved, renamed or reformatted needs the checker, not the review.
+- Tests written by a subagent or a workflow agent get the same review: the agent that receives their work dispatches it. If you are a subagent and cannot dispatch agents, list in your report the tests you added or changed as not reviewed.
+- Apply each finding, or tell the user why you leave it. Settle a finding on an expected value by deriving the value again, never by pasting the value the failing test reported.
+- After you apply findings, build and run the tests again (`build-and-test`).
+- Review again, once, only the tests whose fix was a split, a new oracle or a deleted assertion. Do not dispatch a third review: apply what you agree with and report the rest to the user.
+- When test files changed since the previous reply, the plugin reminds you of the review as you finish. It reminds once: answer it by a review, or by finishing when the tests need none.
+
 ## References
 
 - [Epic's Automation Test Framework](https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine)
