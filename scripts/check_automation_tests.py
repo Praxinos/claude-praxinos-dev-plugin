@@ -2,8 +2,8 @@
 """Checks the mechanical part of the automation-test-quality rules of praxinos-dev.
 
 The rules a script can decide are checked here and reported as violations: the folder and
-the name of a test file, what a test of each kind must not use, and the section of the
-production functions that only the automation tests call. The rules that need judgment
+the name of a test file, what a test of each kind must not use, and the access of the
+automation tests to the non-public code (the nested class FTest and the wrappers). The rules that need judgment
 (does this assertion catch a regression, is this oracle independent) are left to the
 automation-test-reviewer agent.
 
@@ -33,13 +33,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
-KINDS = ("Core", "Undo", "Assets", "Slate")
+KINDS = ("Core", "Undo", "Assets", "Driven")
 SOURCE_SUFFIXES = (".cpp", ".h")
 
-BEGIN_MARKER = "//~ Begin Access for the automation tests only: nothing else must call these functions"
-END_MARKER = "//~ End Access for the automation tests only"
-TESTS_ONLY_SENTENCE = "For the automation tests only"
-MARKER_LINE = re.compile(r"//~\s*(Begin|End)\s+Access for the automation tests", re.IGNORECASE)
+ACCESS_FOLDER = "Access"
+ACCESS_DECLARATION = re.compile(r"^\s*(?:class|struct)\s+FTest\s*;")
+ACCESS_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:\w+_API\s+)?(?:\w+\s*::\s*)+FTest\b[^;{]*\{")
+TESTS_INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]+"[^"\n]*\bTests/[^"\n]*"', re.MULTILINE)
+CONDITIONAL_DIRECTIVE = re.compile(r"^[ \t]*#[ \t]*(if|ifdef|ifndef|endif)\b", re.MULTILINE)
+ACCESS_SPECIFIER = re.compile(r"\s*(public|protected|private)\s*:")
+# The form FTest replaces: a public section of the production class, for the tests only
+OLD_SECTION_MARKER = re.compile(r"//~\s*(Begin|End)\s+Access for the automation tests", re.IGNORECASE)
+OLD_TESTS_ONLY_SENTENCE = "For the automation tests only"
 
 TEST_DECLARATION = re.compile(
     r"\b(?:IMPLEMENT_(?:SIMPLE|COMPLEX|CUSTOM_SIMPLE|CUSTOM_COMPLEX)_AUTOMATION_TEST(?:_PRIVATE)?"
@@ -249,7 +254,7 @@ def check_test_file(path: Path, display: str, text: str) -> List[Finding]:
 
     if location is None:
         add(first_offset, "layout",
-            "automation tests live under the module's Private/Tests/<Kind> folder (Core, Undo, Assets or Slate)")
+            "automation tests live under the module's Private/Tests/<Kind> folder (Core, Undo, Assets or Driven)")
     else:
         module, tests_folder, folders = location
         asset_types, transaction_types = module_helpers(tests_folder)
@@ -258,7 +263,7 @@ def check_test_file(path: Path, display: str, text: str) -> List[Finding]:
         if kind is None or len(folders) != 1:
             where = "/".join(["Tests"] + folders)
             add(first_offset, "layout",
-                f"test file is in {where}: it goes directly in Tests/Core, Tests/Undo, Tests/Assets or Tests/Slate, "
+                f"test file is in {where}: it goes directly in Tests/Core, Tests/Undo, Tests/Assets or Tests/Driven, "
                 "by the kind of its tests")
         kinds = re.escape(kind) if kind else "(?:" + "|".join(KINDS) + ")"
         if not re.match(rf"^{re.escape(module)}{kinds}_[A-Za-z0-9]+_Tests\.cpp$", path.name):
@@ -273,7 +278,7 @@ def check_test_file(path: Path, display: str, text: str) -> List[Finding]:
     if kind == "Core" and transaction is not None:
         add(transaction, "core-no-transaction",
             "a Core test opens no transaction: move the test to Tests/Undo, or test the behavior without undo")
-    if kind in ("Core", "Undo", "Slate") and asset is not None:
+    if kind in ("Core", "Undo", "Driven") and asset is not None:
         add(asset, "assets-kind",
             f"a {kind} test creates no asset on disk: move the test to Tests/Assets")
     if kind == "Assets":
@@ -299,87 +304,111 @@ def check_test_file(path: Path, display: str, text: str) -> List[Finding]:
     return findings
 
 
-def check_tests_only_access(display: str, text: str) -> List[Finding]:
-    """Checks, in a production header, the section of the functions that only the automation tests call."""
+def access_of_line(bare_lines: List[str], number: int) -> Optional[str]:
+    """Returns the access (public, protected, private) of the member declared on the 1-based line, or None outside a class."""
+    depth = 0
+    for index in range(number - 2, -1, -1):
+        line = bare_lines[index]
+        depth += line.count("}") - line.count("{")
+        if depth > 0:
+            continue
+        if depth < 0:
+            for back in range(index, max(index - 6, -1), -1):
+                owner = re.search(r"\b(class|struct|union|namespace)\b", bare_lines[back])
+                if owner:
+                    return {"class": "private", "struct": "public", "union": "public"}.get(owner.group(1))
+            return None
+        specifier = ACCESS_SPECIFIER.match(line)
+        if specifier:
+            return specifier.group(1)
+    return None
+
+
+def check_access_definitions(path: Path, display: str, text: str) -> List[Finding]:
+    """Checks where the nested classes FTest are defined: a header of Private/Tests/Access, in the automation guard."""
+    findings: List[Finding] = []
+    bare = strip_comments(text, keep_strings=False)
+    location = test_location(path)
+
+    for definition in ACCESS_DEFINITION.finditer(bare):
+        number = line_of(text, definition.start())
+
+        def add(message: str) -> None:
+            findings.append(Finding(display, number, "test-access", message))
+
+        if location is None or location[2] != [ACCESS_FOLDER] or path.suffix != ".h":
+            add("a nested class FTest is defined in a header of the module's Private/Tests/Access folder")
+        elif not re.match(rf"^{re.escape(location[0])}TestAccess_\w+\.h$", path.name):
+            add(f"file name must be {location[0]}TestAccess_{{Owner}}.h")
+        if AUTOMATION_GUARD.search(bare, 0, definition.start()) is None:
+            add("a nested class FTest is defined under #if WITH_DEV_AUTOMATION_TESTS")
+
+    return findings
+
+
+def check_production_file(path: Path, display: str, text: str) -> List[Finding]:
+    """Checks, in a production file, the access given to the automation tests."""
     findings: List[Finding] = []
     lines = text.splitlines()
     bare_lines = strip_comments(text, keep_strings=False).splitlines()
     bare_lines.extend([""] * (len(lines) - len(bare_lines)))
 
     def add(number: int, message: str) -> None:
-        findings.append(Finding(display, number, "tests-only-access", message))
+        findings.append(Finding(display, number, "test-access", message))
 
-    inside = False
-    section_start = 0
-    sections: List[Tuple[int, int]] = []
+    def has_comment_above(number: int) -> bool:
+        """Tells whether a comment line is directly above the 1-based line."""
+        return number >= 2 and bool(lines[number - 2].strip()) and not bare_lines[number - 2].strip()
 
-    for number, line in enumerate(lines, start=1):
-        stripped = line.strip()
-        marker = MARKER_LINE.match(stripped)
-        if not marker:
-            continue
-        if marker.group(1).lower() == "begin":
-            if stripped != BEGIN_MARKER:
-                add(number, f'the marker must read "{BEGIN_MARKER}"')
-            if inside:
-                add(number, "the previous section of test access is not closed")
-            previous = next((bare_lines[i].strip() for i in range(number - 2, -1, -1) if bare_lines[i].strip()), "")
-            if previous != "public:":
-                add(number, 'the section starts with its own "public:" line')
-            inside = True
-            section_start = number
-        else:
-            if stripped != END_MARKER:
-                add(number, f'the marker must read "{END_MARKER}"')
-            if not inside:
-                add(number, "this end marker closes no section of test access")
-            else:
-                sections.append((section_start, number))
+    if path.suffix == ".h":
+        for number, line in enumerate(lines, start=1):
+            is_comment = bool(line.strip()) and not bare_lines[number - 1].strip()
+            marker = OLD_SECTION_MARKER.match(line.strip())
+            if marker:
+                if marker.group(1).lower() == "begin":
+                    add(number,
+                        "no section of the production class is for the automation tests only: "
+                        'declare "class FTest;" and put the access in Private/Tests/Access')
+            elif is_comment and OLD_TESTS_ONLY_SENTENCE.lower() in line.lower():
+                add(number,
+                    "no function of the production code is for the automation tests only: "
+                    "the tests reach the non-public code through the nested class FTest")
+
+            if ACCESS_DECLARATION.match(bare_lines[number - 1]):
+                access = access_of_line(bare_lines, number)
+                if access is None:
+                    add(number, '"class FTest;" is declared inside the production class it gives access to')
+                elif access != "public":
+                    add(number, '"class FTest;" is declared in a public part of the class')
+                if not has_comment_above(number):
+                    add(number, '"class FTest;" has a doc comment which says it is the access of the automation tests')
                 following = next((bare_lines[i].strip() for i in range(number, len(lines)) if bare_lines[i].strip()), "")
-                if following and not re.match(r"(?:public|protected|private)\s*:|\}|#", following):
-                    add(number, 
-                        "the section comes after the other public functions: no declaration follows it "
-                        "before the next access specifier")
-            inside = False
+                if access is not None and not following.startswith("}"):
+                    add(number, '"class FTest;" is the last declaration of the class, after the private attributes')
 
-    if inside:
-        add(section_start, f'the section is not closed by "{END_MARKER}"')
-
-    def in_section(number: int) -> bool:
-        return any(start < number < end for start, end in sections)
-
-    def comment_above(number: int) -> str:
-        """Returns the comment lines directly above the 1-based line."""
-        collected: List[str] = []
-        index = number - 2
-        while index >= 0:
-            if bare_lines[index].strip() or not lines[index].strip():
-                break
-            collected.append(lines[index])
-            index -= 1
-        return "\n".join(reversed(collected))
-
-    for start, end in sections:
-        number = start + 1
-        while number < end:
-            bare = bare_lines[number - 1].strip()
-            if not bare or bare.startswith("#"):
-                number += 1
-                continue
-            declaration_line = number
-            while number < end and not re.search(r"[;{]\s*$", bare_lines[number - 1].strip()):
-                number += 1
-            number += 1
-            if TESTS_ONLY_SENTENCE.lower() not in comment_above(declaration_line).lower():
-                add(declaration_line, 
-                    f'the doc comment of each declaration of this section says "{TESTS_ONLY_SENTENCE}."')
-
-    for number, line in enumerate(lines, start=1):
-        is_comment = line.strip() and not bare_lines[number - 1].strip()
-        if not is_comment or MARKER_LINE.match(line.strip()):
-            continue
-        if TESTS_ONLY_SENTENCE.lower() in line.lower() and not in_section(number):
-            add(number, "a function for the automation tests only goes in the section between the two markers")
+    if path.suffix == ".cpp":
+        code = strip_comments(text)
+        for include in TESTS_INCLUDE.finditer(code):
+            number = line_of(text, include.start())
+            guard = None
+            for candidate in AUTOMATION_GUARD.finditer(code, 0, include.start()):
+                guard = candidate
+            block_end = -1
+            if guard is not None:
+                depth = 1
+                for directive in CONDITIONAL_DIRECTIVE.finditer(code, guard.end()):
+                    depth += -1 if directive.group(1) == "endif" else 1
+                    if depth == 0:
+                        block_end = directive.start()
+                        break
+            if guard is None or (block_end != -1 and block_end < include.start()):
+                add(number, "a production file includes a header of the Tests folder only under #if WITH_DEV_AUTOMATION_TESTS")
+            elif block_end != -1:
+                line_end = code.find("\n", block_end)
+                if line_end != -1 and code[line_end:].strip():
+                    add(number,
+                        "the wrappers for the automation tests go at the bottom of the file: "
+                        "nothing follows their #if WITH_DEV_AUTOMATION_TESTS block")
 
     return findings
 
@@ -410,11 +439,12 @@ def check_file(path: Path, root: Optional[Path] = None) -> List[Finding]:
     if text is None:
         return []
     display = display_path(path, root)
+    findings = check_access_definitions(path, display, text)
     if declares_tests(path, text):
-        return check_test_file(path, display, text)
-    if path.suffix == ".h" and test_location(path) is None:
-        return check_tests_only_access(display, text)
-    return []
+        findings += check_test_file(path, display, text)
+    elif test_location(path) is None:
+        findings += check_production_file(path, display, text)
+    return findings
 
 
 def expand(paths: Iterable[Path]) -> List[Path]:

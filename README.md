@@ -9,7 +9,7 @@ A Claude Code plugin containing all shared Praxinos skills for development.
 | `change-workflow` | Planning a UE code change and writing its final report: module inspection, Mermaid diagrams of the behavior, planned integration tests, report contents. |
 | `cpp-style` | Writing or editing Unreal C++: no `auto`, repeated evaluations stored once, member and include order, Doxygen syntax and location. |
 | `build-and-test` | After editing UE C++ or when asked to compile or test: no-log build, rebuild with log on failure, game target build for runtime code, running automation tests in the Editor and runtime tests in a cooked client, recording blockers. |
-| `automation-test-quality` | Writing, reviewing, or deleting UE automation tests (`*Tests.cpp`): test kinds (Core first, then Undo, Assets, Slate) with their folders and file names, runtime tests, one behavior per test, assertions that catch a real regression, independent oracles, explicit skips, isolated global state. |
+| `automation-test-quality` | Writing, reviewing, or deleting UE automation tests (`*Tests.cpp`): test kinds (Core first, then Undo, Assets, Driven) with their folders and file names, runtime tests, one behavior per test, assertions that catch a real regression, independent oracles, explicit skips, isolated global state. |
 | `create-ticket` | Only when called with `/create-ticket <feature>`: writes a GitHub feature ticket as two Markdown files, a concise ticket (Description, Visuels, Tâches) and its technical details. |
 
 ## Install
@@ -31,7 +31,7 @@ The rules of `automation-test-quality` are backed by two checks.
 
 | Check | What it covers | When it runs |
 | --- | --- | --- |
-| `scripts/check_automation_tests.py` | What a script can decide: folder and name of the test files, no transaction in a Core test, no asset on disk outside an Assets test, the sandbox, the `ClientContext` flag of a runtime test, the section of the production functions used only by tests. | Through the hooks of the plugin: after each `Write` or `Edit` (violations of the file), and each time Claude finishes a reply (violations of the files changed since the previous reply). By hand or in a pre-commit hook: see below. |
+| `scripts/check_automation_tests.py` | What a script can decide: folder and name of the test files, no transaction in a Core test, no asset on disk outside an Assets test, the sandbox, the `ClientContext` flag of a runtime test, the access of the tests to non-public code (nested class `FTest`, wrappers). | Through the hooks of the plugin: after each `Write` or `Edit` (violations of the file), and each time Claude finishes a reply (violations of the files changed since the previous reply). By hand or in a pre-commit hook: see below. |
 | `automation-test-reviewer` agent | The rules that need judgment: does each assertion catch a regression, one behavior per test, independent oracle, isolated global state. Read-only. | Claude dispatches it on the tests it added or changed in substance, before it reports the work as done. When test files changed, a `Stop` hook reminds it once. |
 
 The script needs Python 3.8 or later on the `PATH` (`python`, `python3` or `py`). Without it the hooks do nothing.

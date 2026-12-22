@@ -21,7 +21,7 @@ Review the tests you were given. In a file of thirty tests where two changed, re
 2. Run the checker on the files, from the repository: `python "<checker path>" <files>`. A violation is a finding.
 3. Find the base version. The base is `HEAD`, or the first commit of the range you received. List what the base had: `git diff --name-status -M <base>` shows the renames and the deletions; `git show <base>:<old path>` shows a file as it was.
 4. Read each test in scope whole, with the production code it calls. Answer these questions from the code, not from the names:
-   - Kind: does the test open a transaction, write an asset on disk, or drive Slate, itself or through a helper? Is it in the folder of that kind? Could a Core test show the same behavior?
+   - Kind: does the test open a transaction, write an asset on disk, or drive the interface (events injected in Slate), itself or through a helper? Is it in the folder of that kind? Could a Core test show the same behavior?
    - Rule 1: for each assertion, name the change of the code under test that makes it fail. If there is none, or only a harmless refactor, it is a finding.
    - Rule 2: does the test assert one behavior, named `Module.Feature.Behavior`?
    - Rule 3: does an assertion repeat a declaration?
